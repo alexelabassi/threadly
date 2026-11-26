@@ -11,7 +11,8 @@ public sealed class UserService(ApplicationDbContext db)
     {
         var normalized = username.ToUpperInvariant();
         return await db.Users.AsNoTracking().Where(u => u.NormalizedUserName == normalized)
-            .Select(u => new UserDto(u.Id, u.UserName!, u.CreatedAt, u.Posts.Count)).SingleOrDefaultAsync(ct)
+            .Select(u => new UserDto(u.Id, u.UserName!, u.CreatedAt, db.PublicPosts.Count(p => p.AuthorId == u.Id)))
+            .SingleOrDefaultAsync(ct)
             ?? throw new ApiException(404, "This member could not be found.");
     }
 }

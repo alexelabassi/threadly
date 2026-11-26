@@ -5,10 +5,22 @@ import { Button } from '../../../components/ui/button';
 import { usePosts } from '../hooks';
 import { PostCard } from './post-card';
 
-export function PostList({ username, own }: { username?: string; own?: boolean }) {
+export function PostList({
+  username,
+  own,
+  communityId,
+}: {
+  username?: string;
+  own?: boolean;
+  communityId?: string;
+}) {
   const [params, setParams] = useSearchParams();
   const page = Math.min(100000, Math.max(1, Math.floor(Number(params.get('page'))) || 1));
-  const { data, isPending, error, refetch, isPlaceholderData } = usePosts(page, username);
+  const { data, isPending, error, refetch, isPlaceholderData } = usePosts(
+    page,
+    username,
+    communityId,
+  );
   if (isPending) return <FeedSkeleton />;
   if (error) return <ErrorState message={error.message} retry={() => void refetch()} />;
   if (!data) return null;
@@ -20,13 +32,17 @@ export function PostList({ username, own }: { username?: string; own?: boolean }
     <>
       <div className="feed-list" aria-busy={isPlaceholderData}>
         {data.items.length ? (
-          data.items.map((post) => <PostCard key={post.id} post={post} />)
+          data.items.map((post) => (
+            <PostCard key={post.id} post={post} showCommunity={!!username} />
+          ))
+        ) : communityId ? (
+          <p className="state-card">There are no posts in this community yet.</p>
         ) : (
           <EmptyState own={own} />
         )}
       </div>
       {data.totalPages > 1 && (
-        <nav className="pagination" aria-label="Feed pagination">
+        <nav className="pagination" aria-label="Posts pagination">
           <Button
             variant="outline"
             size="sm"
@@ -55,10 +71,12 @@ export function PostList({ username, own }: { username?: string; own?: boolean }
           Return to first page
         </Button>
       )}
-      <p className="feed-end">
-        <span />A little perspective goes a long way.
-        <span />
-      </p>
+      {!communityId && (
+        <p className="feed-end">
+          <span />A little perspective goes a long way.
+          <span />
+        </p>
+      )}
     </>
   );
 }

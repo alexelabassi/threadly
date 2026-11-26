@@ -7,6 +7,10 @@ public sealed class Post
     public required string Content { get; set; }
     public Guid AuthorId { get; set; }
     public ApplicationUser Author { get; set; } = null!;
+    public Guid? CommunityId { get; set; }
+    public Community? Community { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }
+    public DateTime? RemovedAt { get; set; }
+    public Guid? RemovedById { get; set; }
 }

@@ -9,6 +9,12 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options)
 {
     public DbSet<Post> Posts => Set<Post>();
+    public DbSet<Community> Communities => Set<Community>();
+    public DbSet<CommunityMember> CommunityMembers => Set<CommunityMember>();
+    public DbSet<PostReport> PostReports => Set<PostReport>();
+
+    public IQueryable<Post> PublicPosts =>
+        Posts.Where(p => p.RemovedAt == null && (p.CommunityId == null || p.Community!.IsPublic));
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

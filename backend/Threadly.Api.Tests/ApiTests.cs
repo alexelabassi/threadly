@@ -1,13 +1,17 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using Threadly.Api.Data;
 using Threadly.Api.DTOs.Auth;
+using Threadly.Api.DTOs.Communities;
+using Threadly.Api.Models;
 using Threadly.Api.DTOs.Posts;
 using Xunit;
 
 namespace Threadly.Api.Tests;
 
-public sealed class ApiTests : IDisposable
+public sealed partial class ApiTests : IDisposable
 {
     private readonly TestApplication app = new();
 
@@ -30,9 +34,10 @@ public sealed class ApiTests : IDisposable
         return (await response.Content.ReadFromJsonAsync<CurrentUserDto>())!;
     }
 
-    private static async Task<PostDto> CreatePostAsync(HttpClient client, string title = "A test perspective")
+    private static async Task<PostDto> CreatePostAsync(HttpClient client, string title = "A test perspective", Guid? communityId = null)
     {
-        using var response = await SendAsync(client, HttpMethod.Post, "/api/posts", new { title, content = "Something meaningful to share." });
+        var path = communityId is null ? "/api/posts" : $"/api/communities/{communityId}/posts";
+        using var response = await SendAsync(client, HttpMethod.Post, path, new { title, content = "Something meaningful to share." });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Assert.NotNull(response.Headers.Location);
         return (await response.Content.ReadFromJsonAsync<PostDto>())!;
@@ -162,12 +167,142 @@ public sealed class ApiTests : IDisposable
         var next = await client.GetFromJsonAsync<PageResult<PostDto>>("/api/posts?page=2&pageSize=2");
         Assert.Single(next!.Items);
         Assert.Equal("First", next.Items[0].Title);
+        Assert.Null(next.Items[0].Community);
         var profilePosts = await client.GetFromJsonAsync<PageResult<PostDto>>("/api/users/FEED_WRITER/posts");
         Assert.Equal(3, profilePosts?.TotalCount);
         var profile = await client.GetFromJsonAsync<JsonElement>("/api/users/feed_writer");
         Assert.False(profile.TryGetProperty("email", out _));
         using var invalidPage = await client.GetAsync("/api/posts?page=0&pageSize=100");
         Assert.Equal(HttpStatusCode.BadRequest, invalidPage.StatusCode);
+    }
+
+[Fact]
+    public async Task Visitors_browse_and_search_only_public_communities()
+    {
+        using var visitor = app.Session();
+        using var owner = app.Session();
+        Assert.Empty((await visitor.GetFromJsonAsync<CommunityDto[]>("/api/communities"))!);
+        var user = await RegisterAsync(owner, "community_owner");
+        using var creation = await SendAsync(owner, HttpMethod.Post, "/api/communities",
+            new { name = "  Urban_Gardening ", description = " Gardening in small spaces. " });
+        Assert.Equal(HttpStatusCode.Created, creation.StatusCode);
+        var created = (await creation.Content.ReadFromJsonAsync<CommunityDto>())!;
+        Assert.Equal(user.Id, created.Owner.Id);
+        Assert.Equal("Urban_Gardening", created.Name);
+        Assert.True(created.IsMember);
+        Assert.Equal(1, created.MemberCount);
+        Assert.NotNull(creation.Headers.Location);
+
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var hidden = new Community
+        {
+            Name = "Secret_Gardening", NormalizedName = "SECRET_GARDENING", Description = "Members only.",
+            OwnerId = user.Id, IsPublic = false
+        };
+        db.Communities.Add(hidden);
+        db.Posts.Add(new Post
+        {
+            Title = "Hidden post", Content = "Members only.", AuthorId = user.Id, CommunityId = hidden.Id
+        });
+        await db.SaveChangesAsync();
+
+        var communities = (await visitor.GetFromJsonAsync<CommunityDto[]>("/api/communities"))!;
+        Assert.Equal(created.Id, Assert.Single(communities).Id);
+        var results = (await visitor.GetFromJsonAsync<CommunityDto[]>("/api/communities?q=gArDeNiNg"))!;
+        var match = Assert.Single(results);
+        Assert.Equal("Gardening in small spaces.", match.Description);
+        Assert.False(match.IsMember);
+        Assert.Empty((await visitor.GetFromJsonAsync<CommunityDto[]>("/api/communities?q=secret"))!);
+        Assert.Empty((await visitor.GetFromJsonAsync<CommunityDto[]>("/api/communities?q=urban%25"))!);
+
+        var detail = await visitor.GetFromJsonAsync<CommunityDto>(creation.Headers.Location);
+        Assert.Equal(created.Id, detail?.Id);
+        using var hiddenDetail = await visitor.GetAsync($"/api/communities/{hidden.Id}");
+        Assert.Equal(HttpStatusCode.NotFound, hiddenDetail.StatusCode);
+        using var hiddenPosts = await visitor.GetAsync($"/api/communities/{hidden.Id}/posts");
+        Assert.Equal(HttpStatusCode.NotFound, hiddenPosts.StatusCode);
+        using var hiddenJoin = await SendAsync(owner, HttpMethod.Post, $"/api/communities/{hidden.Id}/membership");
+        Assert.Equal(HttpStatusCode.NotFound, hiddenJoin.StatusCode);
+        Assert.Empty((await visitor.GetFromJsonAsync<PageResult<PostDto>>("/api/posts"))!.Items);
+    }
+
+    [Fact]
+    public async Task Community_creation_requires_authentication_and_valid_unique_names()
+    {
+        using var client = app.Session();
+        var valid = new { name = "Community", description = "A public community." };
+        using var anonymous = await SendAsync(client, HttpMethod.Post, "/api/communities", valid);
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+        await RegisterAsync(client, "community_creator");
+
+        foreach (var input in new[]
+        {
+            new { name = "", description = "Description" },
+            new { name = "ab", description = "Description" },
+            new { name = new string('a', 51), description = "Description" },
+            new { name = "wrong/name", description = "Description" },
+            new { name = "Valid Name", description = " " }
+        })
+        {
+            using var invalid = await SendAsync(client, HttpMethod.Post, "/api/communities", input);
+            Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        }
+
+        using var created = await SendAsync(client, HttpMethod.Post, "/api/communities", valid);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        using var duplicate = await SendAsync(client, HttpMethod.Post, "/api/communities",
+            new { name = "community", description = "A duplicate name." });
+        Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
+    }
+
+    [Fact]
+    public async Task Joining_and_leaving_updates_membership_without_removing_posts()
+    {
+        using var owner = app.Session();
+        using var member = app.Session();
+        using var visitor = app.Session();
+        await RegisterAsync(owner, "discussion_owner");
+        await RegisterAsync(member, "discussion_member");
+        using var creation = await SendAsync(owner, HttpMethod.Post, "/api/communities",
+            new { name = "Public Discussion", description = "A discussion space." });
+        Assert.Equal(HttpStatusCode.Created, creation.StatusCode);
+        var community = (await creation.Content.ReadFromJsonAsync<CommunityDto>())!;
+        var membershipPath = $"/api/communities/{community.Id}/membership";
+        var postsPath = $"/api/communities/{community.Id}/posts";
+        var post = new { title = "Community post", content = "This post belongs to the community." };
+
+        using var anonymousJoin = await SendAsync(visitor, HttpMethod.Post, membershipPath);
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymousJoin.StatusCode);
+        using var anonymousLeave = await SendAsync(visitor, HttpMethod.Delete, membershipPath);
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymousLeave.StatusCode);
+        using var earlyLeave = await SendAsync(member, HttpMethod.Delete, membershipPath);
+        Assert.Equal(HttpStatusCode.Conflict, earlyLeave.StatusCode);
+        using var nonMemberPost = await SendAsync(member, HttpMethod.Post, postsPath, post);
+        Assert.Equal(HttpStatusCode.Forbidden, nonMemberPost.StatusCode);
+
+        using var join = await SendAsync(member, HttpMethod.Post, membershipPath);
+        Assert.Equal(HttpStatusCode.OK, join.StatusCode);
+        var joined = (await join.Content.ReadFromJsonAsync<CommunityDto>())!;
+        Assert.True(joined.IsMember);
+        Assert.Equal(2, joined.MemberCount);
+        using var duplicate = await SendAsync(member, HttpMethod.Post, membershipPath);
+        Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
+        using var publication = await SendAsync(member, HttpMethod.Post, postsPath, post);
+        Assert.Equal(HttpStatusCode.Created, publication.StatusCode);
+        var published = (await publication.Content.ReadFromJsonAsync<PostDto>())!;
+        await CreatePostAsync(owner, "Unrelated feed post");
+
+        using var leave = await SendAsync(member, HttpMethod.Delete, membershipPath);
+        Assert.Equal(HttpStatusCode.OK, leave.StatusCode);
+        var left = (await leave.Content.ReadFromJsonAsync<CommunityDto>())!;
+        Assert.False(left.IsMember);
+        Assert.Equal(1, left.MemberCount);
+        var posts = (await visitor.GetFromJsonAsync<PageResult<PostDto>>(postsPath))!;
+        Assert.Equal(published.Id, Assert.Single(posts.Items).Id);
+
+        var profilePosts = (await visitor.GetFromJsonAsync<PageResult<PostDto>>("/api/users/discussion_member/posts"))!;
+        Assert.Equal(new PostCommunityDto(community.Id, community.Name), Assert.Single(profilePosts.Items).Community);
     }
 
     public void Dispose() => app.Dispose();

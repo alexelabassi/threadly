@@ -9,6 +9,7 @@ import { ApiError } from '../../../api/client';
 import { ErrorState, FeedSkeleton, NotFound } from '../../../components/common/states';
 import { Button } from '../../../components/ui/button';
 import { useSession } from '../../auth/hooks';
+import { useCommunity } from '../../communities/hooks';
 import { postsApi } from '../api';
 import { usePost } from '../hooks';
 import type { Post, PostValues } from '../types';
@@ -26,7 +27,15 @@ const schema = z.object({
     .max(20000, 'Keep your post under 20,000 characters.'),
 });
 
-function EditorForm({ post }: { post?: Post }) {
+function EditorForm({
+  post,
+  communityId,
+  backTo,
+}: {
+  post?: Post;
+  communityId?: string;
+  backTo: string;
+}) {
   const client = useQueryClient();
   const navigate = useNavigate();
   const form = useForm<PostValues>({
@@ -35,7 +44,7 @@ function EditorForm({ post }: { post?: Post }) {
   });
   const mutation = useMutation({
     mutationFn: (values: PostValues) =>
-      post ? postsApi.update(post.id, values) : postsApi.create(values),
+      post ? postsApi.update(post.id, values) : postsApi.create(values, communityId),
     onSuccess: async (saved) => {
       await client.invalidateQueries({ queryKey: ['posts'] });
       await client.invalidateQueries({ queryKey: ['user'] });
@@ -43,7 +52,7 @@ function EditorForm({ post }: { post?: Post }) {
       toast.success(
         post ? 'Your post has a fresh coat of thought.' : 'Your perspective is out in the world.',
       );
-      navigate(`/posts/${saved.id}`);
+      navigate(communityId ? backTo : `/posts/${saved.id}`);
     },
     onError: (e) => {
       if (e instanceof ApiError && e.status === 401)
@@ -113,11 +122,7 @@ function EditorForm({ post }: { post?: Post }) {
         </p>
       )}
       <div className="editor-bottom">
-        <Button
-          variant="ghost"
-          type="button"
-          onClick={() => navigate(post ? `/posts/${post.id}` : '/')}
-        >
+        <Button variant="ghost" type="button" onClick={() => navigate(backTo)}>
           Cancel
         </Button>
         <Button type="submit" disabled={mutation.isPending}>
@@ -136,10 +141,13 @@ function EditorForm({ post }: { post?: Post }) {
 }
 
 export function EditorPage() {
-  const { id } = useParams();
+  const { id, communityId } = useParams();
   const post = usePost(id);
+  const community = useCommunity(communityId);
   const { data: user } = useSession();
-  if (id && post.isPending) return <FeedSkeleton />;
+  if ((id && post.isPending) || (communityId && community.isPending)) return <FeedSkeleton />;
+  if (community.error)
+    return <ErrorState message={community.error.message} retry={() => void community.refetch()} />;
   if (post.error)
     return post.error instanceof ApiError && post.error.status === 404 ? (
       <NotFound />
@@ -148,19 +156,24 @@ export function EditorPage() {
     );
   if (id && post.data?.author.id !== user?.id)
     return <ErrorState message="Only the author can edit this post." />;
+  const backTo = id ? `/posts/${id}` : communityId ? `/communities/${communityId}` : '/';
   return (
     <>
-      <Link className="back-link" to={id ? `/posts/${id}` : '/'}>
+      <Link className="back-link" to={backTo}>
         <ArrowLeft size={16} />
-        {id ? 'Back to post' : 'Back to the feed'}
+        {id ? 'Back to post' : communityId ? 'Back to community' : 'Back to the feed'}
       </Link>
       <div className="page-heading">
         <span className="section-kicker">
           {id ? 'A FRESH COAT OF THOUGHT' : 'MAKE YOURSELF HEARD'}
         </span>
         <h1>
-          {id ? 'A little refinement' : 'What’s on your mind'}
-          <span>{id ? '.' : '?'}</span>
+          {community.data
+            ? `Post in ${community.data.name}`
+            : id
+              ? 'A little refinement'
+              : 'What’s on your mind'}
+          {!communityId && <span>{id ? '.' : '?'}</span>}
         </h1>
         <p>
           {id
@@ -168,7 +181,16 @@ export function EditorPage() {
             : 'No perfect words needed. Just your point of view.'}
         </p>
       </div>
-      <EditorForm key={id ?? 'new'} post={post.data} />
+      {community.data && !community.data.isMember ? (
+        <ErrorState message="Join this community before posting." />
+      ) : (
+        <EditorForm
+          key={id ?? communityId ?? 'new'}
+          post={post.data}
+          communityId={communityId}
+          backTo={backTo}
+        />
+      )}
       <p className="editor-footnote">
         <Check size={14} />A thoughtful space starts with thoughtful people. Share with kindness.
       </p>

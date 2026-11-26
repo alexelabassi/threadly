@@ -7,7 +7,8 @@ public sealed record PostRequest(
     [Required, StringLength(20000)] string Content);
 
 public sealed record AuthorDto(Guid Id, string Username);
-public sealed record PostDto(Guid Id, string Title, string Content, AuthorDto Author, DateTime CreatedAt, DateTime? UpdatedAt);
+public sealed record PostCommunityDto(Guid Id, string Name);
+public sealed record PostDto(Guid Id, string Title, string Content, AuthorDto Author, DateTime CreatedAt, DateTime? UpdatedAt, PostCommunityDto? Community);
 
 public sealed record PageResult<T>(IReadOnlyList<T> Items, int TotalCount, int Page, int PageSize)
 {

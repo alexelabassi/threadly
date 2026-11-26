@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Threadly.Api.DTOs.Moderation;
 using Threadly.Api.DTOs.Posts;
 using Threadly.Api.Extensions;
 using Threadly.Api.Services;
@@ -7,7 +8,7 @@ using Threadly.Api.Services;
 namespace Threadly.Api.Controllers;
 
 [ApiController, Route("api/posts")]
-public sealed class PostsController(PostService posts) : ControllerBase
+public sealed class PostsController(PostService posts, ModerationService moderation) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<PageResult<PostDto>>> List([FromQuery] PaginationQuery query, CancellationToken ct) =>
@@ -21,6 +22,13 @@ public sealed class PostsController(PostService posts) : ControllerBase
     {
         var post = await posts.CreateAsync(request, User.UserId(), ct);
         return CreatedAtAction(nameof(Get), new { id = post.Id }, post);
+    }
+
+    [HttpPost("{id:guid}/reports"), Authorize]
+    public async Task<IActionResult> Report(Guid id, ReportPostRequest request, CancellationToken ct)
+    {
+        await moderation.ReportAsync(id, User.UserId(), request, ct);
+        return NoContent();
     }
 
     [HttpPut("{id:guid}"), Authorize]

@@ -16,6 +16,7 @@ import {
   Sparkles,
   Sun,
   UserRound,
+  Users,
   X,
 } from 'lucide-react';
 import { Suspense, useState } from 'react';
@@ -40,6 +41,10 @@ function SidebarNavigation({ user, close }: { user?: CurrentUser | null; close: 
           <Home size={18} />
           <span>Home feed</span>
           <span className="nav-active-dot" />
+        </NavLink>
+        <NavLink to="/communities" onClick={close}>
+          <Users size={18} />
+          <span>Communities</span>
         </NavLink>
         <NavLink className={privateClass} to={privateLink('/my-posts')} onClick={close}>
           <FileText size={18} />

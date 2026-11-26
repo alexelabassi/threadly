@@ -10,6 +10,9 @@ import { Avatar } from '../../../components/ui/avatar';
 import { Button } from '../../../components/ui/button';
 import { readingTime } from '../../../lib/utils';
 import { useSession } from '../../auth/hooks';
+import { useCommunity } from '../../communities/hooks';
+import { RemovePostDialog } from '../../moderation/components/remove-post-dialog';
+import { ReportPost } from '../../moderation/components/report-post';
 import { postsApi } from '../api';
 import { usePost } from '../hooks';
 
@@ -17,6 +20,7 @@ export function PostPage() {
   const { id } = useParams();
   const { data: post, isPending, error, refetch } = usePost(id);
   const { data: user } = useSession();
+  const { data: community } = useCommunity(user ? post?.community?.id : undefined);
   const client = useQueryClient();
   const navigate = useNavigate();
   const deletion = useMutation({
@@ -123,6 +127,19 @@ export function PostPage() {
             </div>
           )}
         </div>
+        {user && post.community && (
+          <div className="mt-4 space-y-2">
+            {community?.canModerate && (
+              <RemovePostDialog
+                communityId={community.id}
+                postId={post.id}
+                title={post.title}
+                onRemoved={() => navigate(`/communities/${community.id}`)}
+              />
+            )}
+            <ReportPost postId={post.id} />
+          </div>
+        )}
       </article>
       <Link to="/" className="post-return">
         There’s more where that came from.

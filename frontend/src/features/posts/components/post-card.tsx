@@ -5,7 +5,7 @@ import { Avatar } from '../../../components/ui/avatar';
 import { readingTime } from '../../../lib/utils';
 import type { Post } from '../types';
 
-export function PostCard({ post }: { post: Post }) {
+export function PostCard({ post, showCommunity }: { post: Post; showCommunity: boolean }) {
   return (
     <article className="post-card">
       <div className="post-meta">
@@ -18,6 +18,14 @@ export function PostCard({ post }: { post: Post }) {
           {formatDistanceToNowStrict(new Date(post.createdAt), { addSuffix: true })}
         </time>
       </div>
+      {showCommunity && post.community && (
+        <p className="mt-2 text-xs [overflow-wrap:anywhere]">
+          Posted in{' '}
+          <Link className="font-semibold underline" to={`/communities/${post.community.id}`}>
+            {post.community.name}
+          </Link>
+        </p>
+      )}
       <Link to={`/posts/${post.id}`} className="post-content-link">
         <h2>{post.title}</h2>
         <p className="post-excerpt">{post.content}</p>

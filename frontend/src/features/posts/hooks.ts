@@ -1,10 +1,10 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { postsApi } from './api';
 
-export function usePosts(page: number, username?: string) {
+export function usePosts(page: number, username?: string, communityId?: string) {
   return useQuery({
-    queryKey: ['posts', 'list', username ?? 'all', page],
-    queryFn: () => postsApi.list(page, username),
+    queryKey: ['posts', 'list', { username, communityId, page }],
+    queryFn: () => postsApi.list(page, username, communityId),
     placeholderData: keepPreviousData,
   });
 }

@@ -10,11 +10,13 @@ namespace Threadly.Api.Services;
 public sealed class PostService(ApplicationDbContext db)
 {
     private static readonly Expression<Func<Post, PostDto>> Projection = p => new PostDto(
-        p.Id, p.Title, p.Content, new AuthorDto(p.AuthorId, p.Author.UserName!), p.CreatedAt, p.UpdatedAt);
+        p.Id, p.Title, p.Content, new AuthorDto(p.AuthorId, p.Author.UserName!), p.CreatedAt, p.UpdatedAt,
+        p.Community == null ? null : new PostCommunityDto(p.Community.Id, p.Community.Name));
 
-    public async Task<PageResult<PostDto>> ListAsync(PaginationQuery query, Guid? authorId, CancellationToken ct)
+    public async Task<PageResult<PostDto>> ListAsync(PaginationQuery query, Guid? authorId, CancellationToken ct, Guid? communityId = null)
     {
-        var posts = db.Posts.AsNoTracking();
+        var posts = db.PublicPosts.AsNoTracking();
+        if (communityId.HasValue) posts = posts.Where(p => p.CommunityId == communityId.Value);
         if (authorId.HasValue) posts = posts.Where(p => p.AuthorId == authorId.Value);
         var count = await posts.CountAsync(ct);
         var items = await posts.OrderByDescending(p => p.CreatedAt).ThenByDescending(p => p.Id)
@@ -23,12 +25,12 @@ public sealed class PostService(ApplicationDbContext db)
     }
 
     public async Task<PostDto> GetAsync(Guid id, CancellationToken ct) =>
-        await db.Posts.AsNoTracking().Where(p => p.Id == id).Select(Projection).SingleOrDefaultAsync(ct)
+        await db.PublicPosts.AsNoTracking().Where(p => p.Id == id).Select(Projection).SingleOrDefaultAsync(ct)
         ?? throw new ApiException(404, "This post could not be found.");
 
-    public async Task<PostDto> CreateAsync(PostRequest request, Guid userId, CancellationToken ct)
+    public async Task<PostDto> CreateAsync(PostRequest request, Guid userId, CancellationToken ct, Guid? communityId = null)
     {
-        var post = new Post { Title = request.Title.Trim(), Content = request.Content.Trim(), AuthorId = userId };
+        var post = new Post { Title = request.Title.Trim(), Content = request.Content.Trim(), AuthorId = userId, CommunityId = communityId };
         db.Posts.Add(post);
         await db.SaveChangesAsync(ct);
         return await GetAsync(post.Id, ct);
@@ -40,19 +42,31 @@ public sealed class PostService(ApplicationDbContext db)
         post.Title = request.Title.Trim();
         post.Content = request.Content.Trim();
         post.UpdatedAt = DateTime.UtcNow;
-        await db.SaveChangesAsync(ct);
+        await SaveAuthorChangesAsync(ct);
         return await GetAsync(id, ct);
     }
 
     public async Task DeleteAsync(Guid id, Guid userId, CancellationToken ct)
     {
         db.Posts.Remove(await GetOwnedAsync(id, userId, ct));
-        await db.SaveChangesAsync(ct);
+        await SaveAuthorChangesAsync(ct);
+    }
+
+    private async Task SaveAuthorChangesAsync(CancellationToken ct)
+    {
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ApiException(404, "This post is no longer available.");
+        }
     }
 
     private async Task<Post> GetOwnedAsync(Guid id, Guid userId, CancellationToken ct)
     {
-        var post = await db.Posts.SingleOrDefaultAsync(p => p.Id == id, ct) ?? throw new ApiException(404, "This post could not be found.");
+        var post = await db.PublicPosts.SingleOrDefaultAsync(p => p.Id == id, ct) ?? throw new ApiException(404, "This post could not be found.");
         if (post.AuthorId != userId) throw new ApiException(403, "Only the author can change this post.");
         return post;
     }

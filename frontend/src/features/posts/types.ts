@@ -9,6 +9,7 @@ export interface Post {
   author: Author;
   createdAt: string;
   updatedAt: string | null;
+  community: { id: string; name: string } | null;
 }
 export interface PageResult<T> {
   items: T[];
