@@ -10,6 +10,7 @@ export interface Post {
   createdAt: string;
   updatedAt: string | null;
   community: { id: string; name: string } | null;
+  commentCount: number;
 }
 export interface PageResult<T> {
   items: T[];

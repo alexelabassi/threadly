@@ -1,6 +1,89 @@
 @import 'tailwindcss';
 @custom-variant dark (&:where(.dark, .dark *));
 
+.comments-section {
+  margin-top: 24px;
+  padding: clamp(18px, 4vw, 32px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  scroll-margin-top: 90px;
+}
+.comments-heading,
+.comments-heading h2,
+.comment-count {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.comments-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.comments-heading h2 {
+  font-size: 19px;
+  font-weight: 650;
+}
+.comments-heading h2 span,
+.comment-count {
+  color: var(--muted);
+}
+.comment-count {
+  font-size: 12px;
+}
+.comment-count:hover,
+.comment-notice a {
+  color: var(--accent);
+}
+.comment-notice a {
+  text-decoration: underline;
+}
+.comment-form {
+  display: grid;
+  gap: 12px;
+}
+.comment-form .field textarea {
+  min-height: 100px;
+}
+.comment-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.comments-list {
+  padding: 0;
+  margin: 20px 0 0;
+  list-style: none;
+}
+.comment-item {
+  padding: 20px 0;
+  border-top: 1px solid var(--border);
+}
+.comment-item .post-meta {
+  flex-wrap: wrap;
+}
+.comment-item .comment-form {
+  margin-top: 14px;
+}
+.comment-body {
+  margin: 14px 0 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.comment-notice {
+  margin: 16px 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.post-footer {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 :root {
   font-family: 'Inter Variable', 'Inter', 'Segoe UI', sans-serif;
   color: #292d2a;

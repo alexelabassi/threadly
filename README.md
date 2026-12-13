@@ -1,10 +1,10 @@
 # Threadly
 
-A web app for sharing posts and browsing user profiles, built with React, ASP.NET Core, and PostgreSQL.
+A web app for communities, posts, comments, and user profiles, built with React, ASP.NET Core, and PostgreSQL.
 
 ## Prerequisites
 
-- .NET 10 SDK
+- .NET 10 SDK (10.0.405 or newer)
 - Node.js 22.12+ and npm
 - Docker with Compose, or PostgreSQL 17
 
@@ -45,7 +45,7 @@ npm --prefix frontend run dev
 
 Open [Threadly](http://127.0.0.1:5173/). API documentation is available at [Swagger](http://localhost:5080/swagger).
 
-Development demo login: **`oliver_chen`** / **`ThreadlyDemo2026!`**. You can also register an account.
+Development starts with demo communities, posts, comments, and a sample moderation report. Log in with **`oliver_chen`** / **`ThreadlyDemo2026!`** to try posting and moderation, or register an account.
 
 ### This Windows workspace
 

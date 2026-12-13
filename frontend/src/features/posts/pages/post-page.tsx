@@ -11,6 +11,7 @@ import { Button } from '../../../components/ui/button';
 import { readingTime } from '../../../lib/utils';
 import { useSession } from '../../auth/hooks';
 import { useCommunity } from '../../communities/hooks';
+import { CommentSection } from '../../comments/components/comment-section';
 import { RemovePostDialog } from '../../moderation/components/remove-post-dialog';
 import { ReportPost } from '../../moderation/components/report-post';
 import { postsApi } from '../api';
@@ -59,6 +60,14 @@ export function PostPage() {
             {formatDistanceToNowStrict(new Date(post.createdAt), { addSuffix: true })}
           </time>
         </div>
+        {post.community && (
+          <Link
+            className="mt-3 inline-block text-sm font-medium text-[var(--accent)] hover:underline"
+            to={`/communities/${post.community.id}`}
+          >
+            {post.community.name}
+          </Link>
+        )}
         <h1>{post.title}</h1>
         <div className="detail-submeta">
           <time dateTime={post.createdAt}>{format(new Date(post.createdAt), 'MMMM d, yyyy')}</time>
@@ -141,6 +150,7 @@ export function PostPage() {
           </div>
         )}
       </article>
+      <CommentSection key={post.id} post={post} />
       <Link to="/" className="post-return">
         There’s more where that came from.
         <span>

@@ -1,4 +1,4 @@
-import { Plus, Search } from 'lucide-react';
+import { Plus, Search, Users } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ErrorState } from '../../../components/common/states';
 import { Button } from '../../../components/ui/button';
@@ -75,6 +75,15 @@ export function CommunitiesPage() {
                 >
                   <h2 className="text-lg font-semibold">{community.name}</h2>
                   <p className="mt-2 text-sm text-[var(--muted)]">{community.description}</p>
+                  <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-[var(--muted)]">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Users size={14} aria-hidden="true" />
+                      {community.memberCount} {community.memberCount === 1 ? 'member' : 'members'}
+                    </span>
+                    {community.isMember && (
+                      <span className="font-medium text-[var(--accent)]">Joined</span>
+                    )}
+                  </div>
                 </Link>
               </li>
             ))}

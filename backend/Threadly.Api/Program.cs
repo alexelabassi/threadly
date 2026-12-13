@@ -46,6 +46,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<PostService>();
+builder.Services.AddScoped<CommentService>();
 builder.Services.AddScoped<CommunityService>();
 builder.Services.AddScoped<ModerationService>();
 builder.Services.AddScoped<UserService>();

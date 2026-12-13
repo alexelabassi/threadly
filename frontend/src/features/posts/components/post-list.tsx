@@ -33,7 +33,7 @@ export function PostList({
       <div className="feed-list" aria-busy={isPlaceholderData}>
         {data.items.length ? (
           data.items.map((post) => (
-            <PostCard key={post.id} post={post} showCommunity={!!username} />
+            <PostCard key={post.id} post={post} showCommunity={!communityId} />
           ))
         ) : communityId ? (
           <p className="state-card">There are no posts in this community yet.</p>

@@ -1,5 +1,5 @@
 import { formatDistanceToNowStrict } from 'date-fns';
-import { ArrowUpRight, Clock3 } from 'lucide-react';
+import { ArrowUpRight, Clock3, MessageSquare } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Avatar } from '../../../components/ui/avatar';
 import { readingTime } from '../../../lib/utils';
@@ -36,6 +36,10 @@ export function PostCard({ post, showCommunity }: { post: Post; showCommunity: b
           {readingTime(post.content)} min read
           {post.updatedAt && <span className="edited-tag"> · Edited</span>}
         </span>
+        <Link to={`/posts/${post.id}#comments`} className="comment-count">
+          <MessageSquare size={14} />
+          {post.commentCount} {post.commentCount === 1 ? 'comment' : 'comments'}
+        </Link>
         <Link to={`/posts/${post.id}`} className="read-post">
           Read post
           <ArrowUpRight size={15} />

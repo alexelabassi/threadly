@@ -13,4 +13,5 @@ public sealed class Post
     public DateTime? UpdatedAt { get; set; }
     public DateTime? RemovedAt { get; set; }
     public Guid? RemovedById { get; set; }
+    public ICollection<Comment> Comments { get; set; } = new List<Comment>();
 }
