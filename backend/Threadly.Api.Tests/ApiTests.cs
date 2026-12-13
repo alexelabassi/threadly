@@ -5,8 +5,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Threadly.Api.Data;
 using Threadly.Api.DTOs.Auth;
 using Threadly.Api.DTOs.Communities;
-using Threadly.Api.Models;
 using Threadly.Api.DTOs.Posts;
+using Threadly.Api.Models;
 using Xunit;
 
 namespace Threadly.Api.Tests;
@@ -176,7 +176,7 @@ public sealed partial class ApiTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, invalidPage.StatusCode);
     }
 
-[Fact]
+    [Fact]
     public async Task Visitors_browse_and_search_only_public_communities()
     {
         using var visitor = app.Session();
@@ -197,13 +197,19 @@ public sealed partial class ApiTests : IDisposable
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var hidden = new Community
         {
-            Name = "Secret_Gardening", NormalizedName = "SECRET_GARDENING", Description = "Members only.",
-            OwnerId = user.Id, IsPublic = false
+            Name = "Secret_Gardening",
+            NormalizedName = "SECRET_GARDENING",
+            Description = "Members only.",
+            OwnerId = user.Id,
+            IsPublic = false
         };
         db.Communities.Add(hidden);
         db.Posts.Add(new Post
         {
-            Title = "Hidden post", Content = "Members only.", AuthorId = user.Id, CommunityId = hidden.Id
+            Title = "Hidden post",
+            Content = "Members only.",
+            AuthorId = user.Id,
+            CommunityId = hidden.Id
         });
         await db.SaveChangesAsync();
 

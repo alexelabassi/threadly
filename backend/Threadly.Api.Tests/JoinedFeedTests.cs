@@ -38,15 +38,25 @@ public sealed partial class ApiTests
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             var hidden = new Community
             {
-                Name = "Hidden Community", NormalizedName = "HIDDEN COMMUNITY",
-                Description = "Not public.", OwnerId = ownerUser.Id, IsPublic = false
+                Name = "Hidden Community",
+                NormalizedName = "HIDDEN COMMUNITY",
+                Description = "Not public.",
+                OwnerId = ownerUser.Id,
+                IsPublic = false
             };
             db.Communities.Add(hidden);
             db.CommunityMembers.Add(new CommunityMember { CommunityId = hidden.Id, UserId = memberUser.Id });
             db.Posts.AddRange(
                 new Post { Title = "Hidden", Content = "Hidden content", AuthorId = ownerUser.Id, CommunityId = hidden.Id },
-                new Post { Title = "Removed", Content = "Removed content", AuthorId = ownerUser.Id,
-                    CommunityId = joined.Id, RemovedAt = DateTime.UtcNow, RemovedById = ownerUser.Id });
+                new Post
+                {
+                    Title = "Removed",
+                    Content = "Removed content",
+                    AuthorId = ownerUser.Id,
+                    CommunityId = joined.Id,
+                    RemovedAt = DateTime.UtcNow,
+                    RemovedById = ownerUser.Id
+                });
             await db.SaveChangesAsync();
         }
 

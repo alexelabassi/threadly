@@ -106,10 +106,7 @@ export function FeedPage() {
           </Button>
         </div>
       )}
-      <PostList
-        key={joined ? user?.id : 'all'}
-        joinedUserId={joined ? user?.id : undefined}
-      />
+      <PostList key={joined ? user?.id : 'all'} joinedUserId={joined ? user?.id : undefined} />
     </>
   );
 }
