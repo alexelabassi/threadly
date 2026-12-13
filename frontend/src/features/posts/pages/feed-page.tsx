@@ -1,5 +1,5 @@
 import { ArrowUpRight, Feather, Plus, Sparkles } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Button } from '../../../components/ui/button';
 import { Avatar } from '../../../components/ui/avatar';
 import { useSession } from '../../auth/hooks';
@@ -7,6 +7,16 @@ import { PostList } from '../components/post-list';
 
 export function FeedPage() {
   const { data: user } = useSession();
+  const [params, setParams] = useSearchParams();
+  const joined = !!user && params.get('feed') === 'joined';
+
+  function selectFeed(showJoined: boolean) {
+    const updated = new URLSearchParams(params);
+    updated.delete('page');
+    if (showJoined) updated.set('feed', 'joined');
+    else updated.delete('feed');
+    setParams(updated);
+  }
   return (
     <>
       <section className="welcome-banner">
@@ -76,7 +86,27 @@ export function FeedPage() {
           Newest first
         </span>
       </div>
-      <PostList />
+      {user && (
+        <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Feed filter">
+          <Button
+            size="sm"
+            variant={joined ? 'outline' : 'default'}
+            aria-pressed={!joined}
+            onClick={() => selectFeed(false)}
+          >
+            All posts
+          </Button>
+          <Button
+            size="sm"
+            variant={joined ? 'default' : 'outline'}
+            aria-pressed={joined}
+            onClick={() => selectFeed(true)}
+          >
+            My communities
+          </Button>
+        </div>
+      )}
+      <PostList key={joined ? user?.id : 'all'} joinedUserId={joined ? user?.id : undefined} />
     </>
   );
 }

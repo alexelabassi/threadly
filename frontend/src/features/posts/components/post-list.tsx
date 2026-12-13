@@ -9,10 +9,12 @@ export function PostList({
   username,
   own,
   communityId,
+  joinedUserId,
 }: {
   username?: string;
   own?: boolean;
   communityId?: string;
+  joinedUserId?: string;
 }) {
   const [params, setParams] = useSearchParams();
   const page = Math.min(100000, Math.max(1, Math.floor(Number(params.get('page'))) || 1));
@@ -20,12 +22,16 @@ export function PostList({
     page,
     username,
     communityId,
+    joinedUserId,
   );
   if (isPending) return <FeedSkeleton />;
   if (error) return <ErrorState message={error.message} retry={() => void refetch()} />;
   if (!data) return null;
   function go(next: number) {
-    setParams(next > 1 ? { page: String(next) } : {});
+    const updated = new URLSearchParams(params);
+    if (next > 1) updated.set('page', String(next));
+    else updated.delete('page');
+    setParams(updated);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   return (
@@ -37,6 +43,8 @@ export function PostList({
           ))
         ) : communityId ? (
           <p className="state-card">There are no posts in this community yet.</p>
+        ) : joinedUserId ? (
+          <p className="state-card">There are no posts in your joined communities yet.</p>
         ) : (
           <EmptyState own={own} />
         )}
