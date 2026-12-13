@@ -49,7 +49,9 @@ export const moderationApi = {
   commentReports: (communityId: string, page: number) =>
     api<PageResult<CommentReport>>(`${moderationPath(communityId)}/comment-reports?page=${page}`),
   dismissCommentReport: (communityId: string, reportId: string) =>
-    api<void>(`${moderationPath(communityId)}/comment-reports/${reportId}/dismiss`, { method: 'POST' }),
+    api<void>(`${moderationPath(communityId)}/comment-reports/${reportId}/dismiss`, {
+      method: 'POST',
+    }),
   removeComment: (communityId: string, commentId: string) =>
     api<void>(`${moderationPath(communityId)}/comments/${commentId}`, { method: 'DELETE' }),
   moderators: (communityId: string) => api<Author[]>(`${moderationPath(communityId)}/moderators`),

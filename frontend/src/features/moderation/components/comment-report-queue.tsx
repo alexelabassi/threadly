@@ -7,7 +7,13 @@ import { Button } from '../../../components/ui/button';
 import { commentReportsKey, moderationApi } from '../api';
 import { RemoveCommentDialog } from './remove-comment-dialog';
 
-export function CommentReportQueue({ communityId, viewerId }: { communityId: string; viewerId: string }) {
+export function CommentReportQueue({
+  communityId,
+  viewerId,
+}: {
+  communityId: string;
+  viewerId: string;
+}) {
   const [page, setPage] = useState(1);
   const client = useQueryClient();
   const reports = useQuery({

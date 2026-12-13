@@ -29,7 +29,8 @@ export function ReportComment({ postId, commentId }: { postId: string; commentId
   }
 
   const report = useMutation({
-    mutationFn: ({ reason }: z.infer<typeof schema>) => moderationApi.reportComment(postId, commentId, reason),
+    mutationFn: ({ reason }: z.infer<typeof schema>) =>
+      moderationApi.reportComment(postId, commentId, reason),
     onSuccess: () => {
       close();
       toast.success('Report sent to the community moderators.');
@@ -65,7 +66,9 @@ export function ReportComment({ postId, commentId }: { postId: string; commentId
           onSubmit={form.handleSubmit((values) => report.mutate(values))}
         >
           <div className="field">
-            <label htmlFor={`report-comment-reason-${commentId}`}>Why are you reporting this comment?</label>
+            <label htmlFor={`report-comment-reason-${commentId}`}>
+              Why are you reporting this comment?
+            </label>
             <textarea
               id={`report-comment-reason-${commentId}`}
               className="min-h-24!"

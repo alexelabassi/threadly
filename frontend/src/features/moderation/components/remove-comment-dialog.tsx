@@ -6,7 +6,13 @@ import { toast } from 'sonner';
 import { Button } from '../../../components/ui/button';
 import { commentReportsKey, moderationApi, type CommentReport } from '../api';
 
-export function RemoveCommentDialog({ communityId, report }: { communityId: string; report: CommentReport }) {
+export function RemoveCommentDialog({
+  communityId,
+  report,
+}: {
+  communityId: string;
+  report: CommentReport;
+}) {
   const client = useQueryClient();
   const [open, setOpen] = useState(false);
   const removal = useMutation({
