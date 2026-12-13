@@ -30,6 +30,25 @@ public sealed class CommunityModerationController(ModerationService moderation) 
         return NoContent();
     }
 
+    [HttpGet("comment-reports")]
+    public async Task<ActionResult<PageResult<CommentReportDto>>> ListCommentReports(
+        Guid communityId, [FromQuery] PaginationQuery query, CancellationToken ct) =>
+        Ok(await moderation.ListCommentReportsAsync(communityId, User.UserId(), query, ct));
+
+    [HttpPost("comment-reports/{reportId:guid}/dismiss")]
+    public async Task<IActionResult> DismissCommentReport(Guid communityId, Guid reportId, CancellationToken ct)
+    {
+        await moderation.DismissCommentReportAsync(communityId, reportId, User.UserId(), ct);
+        return NoContent();
+    }
+
+    [HttpDelete("comments/{commentId:guid}")]
+    public async Task<IActionResult> RemoveComment(Guid communityId, Guid commentId, CancellationToken ct)
+    {
+        await moderation.RemoveCommentAsync(communityId, commentId, User.UserId(), ct);
+        return NoContent();
+    }
+
     [HttpGet("moderators")]
     public async Task<ActionResult<IReadOnlyList<AuthorDto>>> ListModerators(Guid communityId, CancellationToken ct) =>
         Ok(await moderation.ListModeratorsAsync(communityId, User.UserId(), ct));

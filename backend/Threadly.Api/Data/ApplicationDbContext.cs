@@ -13,6 +13,7 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     public DbSet<Community> Communities => Set<Community>();
     public DbSet<CommunityMember> CommunityMembers => Set<CommunityMember>();
     public DbSet<PostReport> PostReports => Set<PostReport>();
+    public DbSet<CommentReport> CommentReports => Set<CommentReport>();
 
     public IQueryable<Post> PublicPosts =>
         Posts.Where(p => p.RemovedAt == null && (p.CommunityId == null || p.Community!.IsPublic));

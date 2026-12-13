@@ -4,7 +4,7 @@ import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '../../../components/ui/button';
-import { moderationApi, reportsKey } from '../api';
+import { commentReportsKey, moderationApi, reportsKey } from '../api';
 
 export function RemovePostDialog({
   communityId,
@@ -30,6 +30,7 @@ export function RemovePostDialog({
         client.invalidateQueries({ queryKey: ['posts', 'list'] }),
         client.invalidateQueries({ queryKey: ['user'] }),
         client.invalidateQueries({ queryKey: reportsKey(communityId) }),
+        client.invalidateQueries({ queryKey: commentReportsKey(communityId) }),
       ]);
     },
     onError: () => {
