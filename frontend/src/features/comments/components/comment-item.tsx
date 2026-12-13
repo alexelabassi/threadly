@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Avatar } from '../../../components/ui/avatar';
 import { Button } from '../../../components/ui/button';
+import { ReportComment } from '../../moderation/components/report-comment';
 import { commentsApi } from '../api';
 import { useCommentMutation } from '../hooks';
 import type { Comment } from '../types';
@@ -13,10 +14,12 @@ import { CommentForm } from './comment-form';
 export function CommentItem({
   comment,
   userId,
+  canReport,
   onDeleted,
 }: {
   comment: Comment;
   userId?: string;
+  canReport: boolean;
   onDeleted: () => void;
 }) {
   const [editing, setEditing] = useState(false);
@@ -97,6 +100,11 @@ export function CommentItem({
                 </AlertDialog.Content>
               </AlertDialog.Portal>
             </AlertDialog.Root>
+          </div>
+        )}
+        {canReport && !isAuthor && !editing && (
+          <div className="comment-actions">
+            <ReportComment postId={comment.postId} commentId={comment.id} />
           </div>
         )}
       </article>

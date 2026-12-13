@@ -75,6 +75,7 @@ export function CommentSection({ post }: { post: Post }) {
                   key={comment.id}
                   comment={comment}
                   userId={user?.id}
+                  canReport={!!user && !!post.community}
                   onDeleted={() => {
                     if (query.data.items.length === 1 && page > 1) setPage(page - 1);
                   }}

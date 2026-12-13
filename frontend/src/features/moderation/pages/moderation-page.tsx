@@ -8,6 +8,7 @@ import { Button } from '../../../components/ui/button';
 import { useSession } from '../../auth/hooks';
 import { useCommunity } from '../../communities/hooks';
 import { moderationApi, reportsKey } from '../api';
+import { CommentReportQueue } from '../components/comment-report-queue';
 import { ManageModerators } from '../components/manage-moderators';
 import { RemovePostDialog } from '../components/remove-post-dialog';
 
@@ -139,6 +140,11 @@ export function ModerationPage() {
             <p>{community.data.name}</p>
           </header>
           <ReportQueue communityId={community.data.id} viewerId={user.id} />
+          <CommentReportQueue
+            key={`${community.data.id}-${user.id}`}
+            communityId={community.data.id}
+            viewerId={user.id}
+          />
           {community.data.owner.id === user.id && (
             <ManageModerators communityId={community.data.id} viewerId={user.id} />
           )}
