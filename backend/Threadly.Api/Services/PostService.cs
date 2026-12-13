@@ -13,9 +13,14 @@ public sealed class PostService(ApplicationDbContext db)
         p.Id, p.Title, p.Content, new AuthorDto(p.AuthorId, p.Author.UserName!), p.CreatedAt, p.UpdatedAt,
         p.Community == null ? null : new PostCommunityDto(p.Community.Id, p.Community.Name), p.Comments.Count);
 
-    public async Task<PageResult<PostDto>> ListAsync(PaginationQuery query, Guid? authorId, CancellationToken ct, Guid? communityId = null)
+    public async Task<PageResult<PostDto>> ListAsync(PaginationQuery query, Guid? authorId, CancellationToken ct, Guid? communityId = null, Guid? joinedUserId = null)
     {
         var posts = db.PublicPosts.AsNoTracking();
+        if (joinedUserId.HasValue)
+        {
+            posts = posts.Where(p => p.CommunityId != null && db.CommunityMembers
+                .Any(m => m.CommunityId == p.CommunityId && m.UserId == joinedUserId.Value));
+        }
         if (communityId.HasValue) posts = posts.Where(p => p.CommunityId == communityId.Value);
         if (authorId.HasValue) posts = posts.Where(p => p.AuthorId == authorId.Value);
         var count = await posts.CountAsync(ct);

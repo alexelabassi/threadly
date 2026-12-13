@@ -14,6 +14,11 @@ public sealed class PostsController(PostService posts, ModerationService moderat
     public async Task<ActionResult<PageResult<PostDto>>> List([FromQuery] PaginationQuery query, CancellationToken ct) =>
         Ok(await posts.ListAsync(query, null, ct));
 
+    [HttpGet("joined"), Authorize]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<ActionResult<PageResult<PostDto>>> ListJoined([FromQuery] PaginationQuery query, CancellationToken ct) =>
+        Ok(await posts.ListAsync(query, null, ct, joinedUserId: User.UserId()));
+
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<PostDto>> Get(Guid id, CancellationToken ct) => Ok(await posts.GetAsync(id, ct));
 

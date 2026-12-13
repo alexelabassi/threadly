@@ -29,6 +29,7 @@ export function CommunityPage() {
       Promise.all([
         client.invalidateQueries({ queryKey: communityListKey }),
         client.invalidateQueries({ queryKey: communityDetailKey(communityId) }),
+        client.invalidateQueries({ queryKey: ['posts', 'list'] }),
       ]),
   });
 
